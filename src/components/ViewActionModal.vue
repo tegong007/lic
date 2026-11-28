@@ -108,10 +108,10 @@ const MODULE_ACTIONS: Record<string, ActionGroup[]> = {
     {
       name: '送本工位',
       items: [
-        { jobUid: 'M2_DELIVER_JOB', motion: 1, label: '气缸升起' },
-        { jobUid: 'M2_DELIVER_JOB', motion: 2, label: '气缸下降' },
-        { jobUid: 'M2_DELIVER_JOB', motion: 3, label: '导轨气缸升起' },
-        { jobUid: 'M2_DELIVER_JOB', motion: 4, label: '导轨气缸下降' },
+        { jobUid: 'M2_DELIVER_JOB', motion: 1, label: '皮带气缸升起' },
+        { jobUid: 'M2_DELIVER_JOB', motion: 2, label: '皮带气缸下降' },
+        { jobUid: 'M2_DELIVER_JOB', motion: 3, label: '钩子气缸升起' },
+        { jobUid: 'M2_DELIVER_JOB', motion: 4, label: '钩子气缸下降' },
         { jobUid: 'M2_DELIVER_JOB', motion: 5, label: '马达初始化' },
       ],
     },
