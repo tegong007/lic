@@ -250,7 +250,7 @@ function onChangeKeyboard(input: string, keyboard: any) {
 
 // --- 数值字段转换 ---
 // 需要转为 number 发送的字段（不含 COM 端口等文本字段）
-const NUM_LEAF_FIELDS = new Set(['usExposureTime', 'irUsExposureTime', 'uvUsExposureTime', 'x', 'y', 'width', 'height', 'stdPortraitX', 'stdPortraitY', 'rotationCorrectionAngle', 'l1ChannelNo', 'l2ChannelNo', 'l1Brightness', 'l2Brightness', 'qualityControl', 'platform']);
+const NUM_LEAF_FIELDS = new Set(['usExposureTime', 'irUsExposureTime', 'uvUsExposureTime', 'x', 'y', 'width', 'height', 'stdPortraitX', 'stdPortraitY', 'rotationCorrectionAngle', 'pixelsPer5MmX', 'pixelsPer5MmY', 'l1ChannelNo', 'l2ChannelNo', 'l1Brightness', 'l2Brightness', 'qualityControl', 'platform']);
 
 function convertValue(val: any, key: string): any {
   if (val == null) return val;
@@ -376,6 +376,15 @@ function validateAll(): string[] {
     if (e1) errs.push(e1);
     const e2 = validateField(l.rotationCorrectionAngle, -5000, 5000, `${tc} 激光前检测${i + 1} 旋转角度`);
     if (e2) errs.push(e2);
+    // 5mm 像素数：允许为空（兼容老配置），填了则校验 1~2000
+    if (l.pixelsPer5MmX != null && String(l.pixelsPer5MmX).trim() !== '') {
+      const e3 = validateField(l.pixelsPer5MmX, 1, 2000, `${tc} 激光前检测${i + 1} 横向5mm像素数`);
+      if (e3) errs.push(e3);
+    }
+    if (l.pixelsPer5MmY != null && String(l.pixelsPer5MmY).trim() !== '') {
+      const e4 = validateField(l.pixelsPer5MmY, 1, 2000, `${tc} 激光前检测${i + 1} 纵向5mm像素数`);
+      if (e4) errs.push(e4);
+    }
     if (l.markTopLeftRegion) errs.push(...validateRoi(l.markTopLeftRegion, `${tc} 激光前检测${i + 1} 左上角`));
     if (l.markBottomRightRegion) errs.push(...validateRoi(l.markBottomRightRegion, `${tc} 激光前检测${i + 1} 右下角`));
   });

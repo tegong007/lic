@@ -2,8 +2,8 @@
   <div class="bgDefend_item no-first-bar">
     <template v-for="(item, idx) in (cur.ocrBeforeLaser || [])" :key="idx">
       <div class="bgDefend_tit">激光前检测<span v-if="(cur.ocrBeforeLaser || []).length > 1">{{ idx + 1 }}</span></div>
-      <section class="bg_listItem" style="display: block">
-        <div style="display: flex; flex-wrap: wrap; gap: 1vh">
+      <section class="bg_listItem laser-precheck" style="display: block">
+        <div class="laser-precheck-grid">
           <div class="bgDefend_itemIn">
             <div class="bgDefend_itemIn_tit">是否启用:</div>
             <a-switch v-model:checked="item.isEnable" />
@@ -16,6 +16,16 @@
           <div class="bgDefend_itemIn">
             <div class="bgDefend_itemIn_tit">旋转角度:</div>
             <a-input v-model:value="item.rotationCorrectionAngle" :class="keyInput === `ocrBeforeLaser.${idx}.rotationCorrectionAngle` ? 'keyInput' : ''" class="w-9vw" placeholder="-5000~5000" :maxlength="6" @click.stop="onInputFocus($event, `ocrBeforeLaser.${idx}.rotationCorrectionAngle`, 6)" />
+          </div>
+          <div class="bgDefend_itemIn">
+            <div class="bgDefend_itemIn_tit">横向5mm像素数:</div>
+            <a-input v-model:value="item.pixelsPer5MmX" :class="keyInput === `ocrBeforeLaser.${idx}.pixelsPer5MmX` ? 'keyInput' : ''" class="w-9vw" placeholder="1~2000" :maxlength="4" @click.stop="onInputFocus($event, `ocrBeforeLaser.${idx}.pixelsPer5MmX`, 4)" />
+            <span class="val-desc">px</span>
+          </div>
+          <div class="bgDefend_itemIn">
+            <div class="bgDefend_itemIn_tit">纵向5mm像素数:</div>
+            <a-input v-model:value="item.pixelsPer5MmY" :class="keyInput === `ocrBeforeLaser.${idx}.pixelsPer5MmY` ? 'keyInput' : ''" class="w-9vw" placeholder="1~2000" :maxlength="4" @click.stop="onInputFocus($event, `ocrBeforeLaser.${idx}.pixelsPer5MmY`, 4)" />
+            <span class="val-desc">px</span>
           </div>
         </div>
       </section>
@@ -83,6 +93,20 @@ const keyInput = inject<Ref<string>>('keyInput')!;
 </script>
 
 <style scoped lang="less">
+/* 激光前检测：3 列等宽网格，标签列固定宽，保证上下两行输入框左边缘对齐 */
+.laser-precheck-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  row-gap: 1vh;
+  :deep(.bgDefend_itemIn) {
+    margin-right: 0;
+    .bgDefend_itemIn_tit {
+      /* 容纳最长标签「横向5mm像素数:」并与输入框留出间隙 */
+      flex: 0 0 10vw;
+      min-width: 10vw;
+    }
+  }
+}
 .inkjet-loc-tit {
   position: relative;
   padding-left: 1.5vw;
