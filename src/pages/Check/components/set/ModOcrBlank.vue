@@ -10,7 +10,7 @@
           </div>
           <div class="bgDefend_itemIn">
             <div class="bgDefend_itemIn_tit">曝光时间:</div>
-            <a-input v-model:value="item.usExposureTime" :class="keyInput === `ocrBlank.${idx}.usExposureTime` ? 'keyInput' : ''" class="w-9vw" placeholder="62~9999764" :maxlength="12" @click.stop="onInputFocus($event, `ocrBlank.${idx}.usExposureTime`, 12)" />
+            <a-input v-model:value="item.usExposureTime" :class="keyInput === `ocrBlank.${idx}.usExposureTime` ? 'keyInput' : ''" class="w-9vw" placeholder="62~9999764" :maxlength="7" @click.stop="onInputFocus($event, `ocrBlank.${idx}.usExposureTime`, 7)" />
             <span class="val-desc">us</span>
           </div>
           <div class="bgDefend_itemIn">
