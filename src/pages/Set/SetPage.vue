@@ -44,14 +44,19 @@
     <!-- 底部按钮 -->
     <div class="fixed bottom-10vh left-3vw right-0vw flex justify-between py-2vh">
       <div>
-        <a-button type="link" class="btn_normal mr-2vw w-18.5vw" @click="saveData">保存设置</a-button>
-        <a-button type="link" class="btn_normal w-18.5vw" @click="getData">读取</a-button>
+        <a-button type="link" class="btn_normal mr-1vw w-12vw" @click="saveData">保存</a-button>
+        <a-button type="link" class="btn_normal mr-1vw w-12vw" @click="getData">读取</a-button>
+        <a-button type="link" class="btn_normal mr-1vw w-12vw" @click="exportConfig">导出</a-button>
+        <a-button type="link" class="btn_normal w-12vw" @click="triggerImport">导入</a-button>
       </div>
       <div>
-        <a-button type="link" class="btn_normal mr-2vw w-18.5vw" @click="setSuccessOpen(true)">密码设置</a-button>
-        <a-button type="link" class="btn_normal w-18.5vw" @click="handleExit">退出系统</a-button>
+        <a-button type="link" class="btn_normal mr-1vw w-12vw" @click="setSuccessOpen(true)">密码设置</a-button>
+        <a-button type="link" class="btn_normal w-12vw" @click="handleExit">退出系统</a-button>
       </div>
     </div>
+
+    <!-- 导入配置用的隐藏文件选择器 -->
+    <input ref="fileInputRef" type="file" accept=".json,application/json" class="hidden" @change="onImportFile" />
 
     <TheConfirm v-if="modal.open" :open="modal.open" :title="modal.title" :desc="modal.desc" :data="modal.data" :handle-ok="modal.handleOk" :handle-cancel="() => setModal(-1)" />
     <ThePass v-if="successOpen" :open="successOpen" :handle-ok="() => setSuccessOpen(false)" :handle-cancel="() => setSuccessOpen(false)" title="设置密码" />
@@ -59,6 +64,7 @@
 </template>
 
 <script setup lang="ts">
+import { App } from 'ant-design-vue';
 import TheConfirm from '@/components/TheConfirm.vue';
 import SetGeneral from '@/pages/Set/components/SetGeneral.vue';
 import SetInkjet from '@/pages/Set/components/SetInkjet.vue';
@@ -66,9 +72,20 @@ import SetLaser from '@/pages/Set/components/SetLaser.vue';
 import SetStation from '@/pages/Set/components/SetStation.vue';
 import ThePass from '@/pages/Set/components/ThePass.vue';
 
+const { notification } = App.useApp();
+
 const modal: any = ref({ open: false, title: '', key: -1 });
 const successOpen = ref<boolean>(false);
 const actived = ref(1);
+const fileInputRef = ref<HTMLInputElement | null>(null);
+
+// 模块名，用于导出文件名与导入校验
+const MODULE_NAMES: Record<number, string> = {
+  1: '常规设置',
+  2: '喷墨设置',
+  3: '激光设置',
+  4: '工位内容设置',
+};
 
 // 子组件引用
 const setGeneralRef = ref<InstanceType<typeof SetGeneral>>();
@@ -134,6 +151,79 @@ function getData() {
 function saveData() {
   const comp = getActiveComponent();
   if (comp?.save) comp.save();
+}
+
+/** 导出当前模块配置为 JSON 文件（纯前端，不写设备） */
+function exportConfig() {
+  const comp = getActiveComponent() as any;
+  if (!comp?.exportData) return;
+  try {
+    const data = comp.exportData();
+    const payload = {
+      module: MODULE_NAMES[actived.value],
+      exportedAt: new Date().toISOString(),
+      data,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const date = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `${MODULE_NAMES[actived.value]}-${date}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    notification.success({ message: '导出成功', description: `已导出「${MODULE_NAMES[actived.value]}」配置`, class: 'notification-custom-class', placement: 'bottomRight' });
+  } catch (error) {
+    notification.error({ message: '导出失败', description: String(error), placement: 'bottomRight', class: 'notificationE-custom-class' });
+  }
+}
+
+/** 触发隐藏文件选择器 */
+function triggerImport() {
+  fileInputRef.value?.click();
+}
+
+/** 读取 JSON 文件并填回当前模块表单（不写设备，需手动点保存） */
+function onImportFile(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  // 清空 value，保证同一文件可重复选择
+  input.value = '';
+  if (!file) return;
+
+  const comp = getActiveComponent() as any;
+  if (!comp?.importData) return;
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result));
+      // 兼容两种格式：本工具导出的 { module, data }，或直接的配置对象
+      const payloadData = parsed && typeof parsed === 'object' && 'data' in parsed ? parsed.data : parsed;
+      const matched = comp.importData(payloadData);
+      if (matched > 0) {
+        notification.success({
+          message: '导入成功',
+          description: `已填入「${MODULE_NAMES[actived.value]}」的 ${matched} 个字段，请确认后点「保存」写入设备`,
+          class: 'notification-custom-class',
+          placement: 'bottomRight',
+        });
+      } else {
+        notification.warning({
+          message: '未导入',
+          description: '文件中的字段与当前模块不匹配，未做任何修改',
+          placement: 'bottomRight',
+          class: 'notificationE-custom-class',
+        });
+      }
+    } catch (error) {
+      notification.error({ message: '导入失败', description: `文件格式不正确：${String(error)}`, placement: 'bottomRight', class: 'notificationE-custom-class' });
+    }
+  };
+  reader.onerror = () => {
+    notification.error({ message: '导入失败', description: '读取文件失败', placement: 'bottomRight', class: 'notificationE-custom-class' });
+  };
+  reader.readAsText(file);
 }
 </script>
 

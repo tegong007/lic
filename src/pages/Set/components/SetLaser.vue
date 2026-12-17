@@ -404,7 +404,31 @@ async function save() {
   }
 }
 
-defineExpose({ load, save, hideKeyboard });
+/** 导出当前模块配置（深拷贝） */
+function exportData(): any {
+  return JSON.parse(JSON.stringify(data.value));
+}
+
+/** 导入配置：只覆盖本模块已存在的同名字段，返回匹配数；不写设备 */
+function importData(json: any): number {
+  if (!json || typeof json !== 'object') return 0;
+  let matched = 0;
+  for (const key of Object.keys(data.value)) {
+    if (Object.prototype.hasOwnProperty.call(json, key)) {
+      data.value[key] = JSON.parse(JSON.stringify(json[key]));
+      matched++;
+    }
+  }
+  if (matched > 0) {
+    if (data.value.laserLocation?.length) {
+      selectedTemplateCode.value = data.value.laserLocation[0].templateCode;
+    }
+    convertAllToStrings();
+  }
+  return matched;
+}
+
+defineExpose({ load, save, hideKeyboard, exportData, importData });
 
 onMounted(() => {
   load();
