@@ -52,6 +52,6 @@ export function setBatchRank(data: any) {
 }
 // 录入用户信息（注册：账号、姓名、身份证号、头像、指纹模板）
 export function recordUserInfo(data: any) {
-  const api = `${v1}/tss/record-user-info`;
+  const api = `${v1}/tss/user-info/record`;
   return request.post(api, data);
 }
