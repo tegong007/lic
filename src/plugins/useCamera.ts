@@ -39,7 +39,7 @@ const defaultParams: CameraParams = {
   imgWidth: 640,
   imgHeight: 480,
   imgCompress: 85,
-  flip: 1,
+  flip: 0,
   fill: 1,
   isActived: 1,
   openByThread: 1,
