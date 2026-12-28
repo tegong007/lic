@@ -34,7 +34,7 @@ interface CameraParams {
 }
 
 const defaultParams: CameraParams = {
-  host: genCameraHost(),
+  host: '', // 在 init() 时动态读取 window.cameraIp（注入晚于模块顶层求值）
   Infrared: 1,
   imgWidth: 640,
   imgHeight: 480,
@@ -191,7 +191,11 @@ export function useCamera() {
     return new Promise((resolve, reject) => {
       try {
         const chws = getCHWS();
-        chws.initParam(defaultParams);
+        // window.cameraIp 由 index.html 在 DOMContentLoaded 后异步注入，
+        // 晚于本模块求值，所以每次连接时重新读取
+        const params = { ...defaultParams, host: genCameraHost() };
+        chws.initParam(params);
+        console.log('[CameraHelperWS] 连接地址:', params.host);
         chws.connect(
           () => {
             isConnected.value = true;
@@ -225,7 +229,7 @@ export function useCamera() {
           },
           (errCode: number, errMsg: string) => {
             isPreviewing.value = false;
-            const msg = `摄像头打开失败: ${errMsg || errCode}`;
+            const msg = `摄像头打开失败(错误码 ${errCode}): ${errMsg || ''}`;
             errorMsg.value = msg;
             reject(new Error(msg));
           },
