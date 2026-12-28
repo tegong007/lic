@@ -77,9 +77,9 @@
         justify="center"
         align="center"
         class="gap-5%"
-        :class="props.title === '人脸识别' ? '!pt-10vh' : ''"
+        :class="props.title === '人脸识别' || props.title === '指纹识别' ? '!pt-10vh' : ''"
       >
-        <a-button v-if="props.title === '人脸识别'" class="btn transition-transform duration-300 hover:scale-105" @click="handleCancel">取消</a-button>
+        <a-button v-if="props.title === '人脸识别' || props.title === '指纹识别'" class="btn transition-transform duration-300 hover:scale-105" @click="handleCancel">取消</a-button>
       </a-flex>
       <a-flex v-else-if="props.title === '登录成功'" justify="center" align="center" class="gap-5%">
         <a-button class="btn transition-transform duration-300 hover:scale-105" @click="handleLoginSuccessOk">{{ loginSuccessBtnText }}</a-button>

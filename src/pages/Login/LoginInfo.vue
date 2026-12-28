@@ -11,7 +11,7 @@
     <img class="absolute bottom-0 z-1 h-50vh w-full" src="@/assets/image/ico_bottom.png" />
 
     <!-- 主内容 -->
-    <div class="flex-1 z-2 flex items-center justify-center">
+    <div class="z-2 flex flex-1 items-center justify-center">
       <div class="card-wrapper">
         <!-- 标题区 -->
         <div class="card-header">
@@ -33,7 +33,7 @@
               </div>
             </div>
           </div>
-          <div class="text-1.4vw text-white/50 mt-1.5vh">身份证读取信息</div>
+          <div class="mt-1.5vh text-1.4vw text-white/50">身份证读取信息</div>
         </div>
 
         <!-- 表单区 -->
@@ -80,7 +80,19 @@
     </div>
 
     <!-- 确认弹窗 -->
-    <TheConfirm v-if="modal.open" :open="modal.open" :title="modal.title" :desc="modal.desc" :data="modal.data" :handle-cancel="() => setModal(-1)" />
+    <TheConfirm
+      v-if="modal.open"
+      :open="modal.open"
+      :title="modal.title"
+      :desc="modal.desc"
+      :data="modal.data"
+      :handle-cancel="
+        () => {
+          setModal(-1);
+          stop();
+        }
+      "
+    />
   </div>
 </template>
 
@@ -169,7 +181,7 @@ function startFingerprintScan() {
         };
         fingerprints[step] = { data: JSON.stringify(featureData.respData), status: 'success' };
 
-        await new Promise((r) => setTimeout(r, 800));
+        await new Promise(r => setTimeout(r, 800));
 
         fingerprintStep.value++;
 
