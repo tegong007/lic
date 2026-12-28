@@ -76,8 +76,20 @@ function handleDoubleClick() {
 }
 
 // 弹窗控制
+let faceTimeout: ReturnType<typeof setTimeout> | null = null;
+let faceActive = false;
+
+function clearFaceTimeout() {
+  if (faceTimeout) {
+    clearTimeout(faceTimeout);
+    faceTimeout = null;
+  }
+}
+
 function setModal(value: number) {
   if (value === -1) {
+    faceActive = false;
+    clearFaceTimeout();
     modal.value = { open: false, title: '', key: -1 };
   }
 }
@@ -122,30 +134,47 @@ async function startFingerprintLogin() {
   }, 1);
 }
 
-// 人脸识别轮询（6130 定时轮询方案）
-let faceFailed = false;
+// 人脸识别轮询（6130 定时轮询方案）：60 秒内失败只在识别框下方提示并继续轮询，超时则关弹窗报错
+const FACE_TIMEOUT_MS = 60 * 1000;
 
 async function startFaceRecognition() {
-  faceFailed = false;
+  faceActive = true;
+  clearFaceTimeout();
+  faceTimeout = setTimeout(() => {
+    stop();
+    setModal(-1);
+    notification.error({ message: '人脸识别超时，请重试', placement: 'bottomRight', class: 'notificationE-custom-class' });
+  }, FACE_TIMEOUT_MS);
 
   start(async () => {
+    if (!faceActive) return;
     try {
       const data: any = await loginModule.faceIdentifyResult();
+      if (!faceActive) return;
       if (data.respData) {
         const { isAlive, isSamePerson } = data.respData;
         if (isSamePerson === 1 && (isAlive === undefined || isAlive === 1)) {
+          clearFaceTimeout();
           stop();
           setModal(-1);
           localStorage.setItem('account', data.respData.account || '');
           modal.value = { open: true, title: '登录成功', key: -1, desc: '登录成功' };
+          return;
         }
+        if (isAlive === -1) {
+          modal.value.desc = '活体检测未通过，请正视摄像头';
+        } else if (isSamePerson === -1) {
+          modal.value.desc = '未找到该人脸特征，请重试';
+        } else {
+          modal.value.desc = '正在获取人脸照片，请保持人脸在框内…';
+        }
+      } else {
+        modal.value.desc = '正在获取人脸照片，请保持人脸在框内…';
       }
-    } catch (error) {
-      if (faceFailed) return;
-      faceFailed = true;
-      stop();
-      setModal(-1);
-      notification.error({ message: '人脸识别失败', description: String(error), placement: 'bottomRight', class: 'notificationE-custom-class' });
+    } catch (error: any) {
+      if (!faceActive) return;
+      // 不弹通知、不停轮询：把失败原因直接写在识别框下方
+      modal.value.desc = `人脸识别失败：${error?.message || String(error)}`;
     }
   }, 1);
 }
@@ -204,6 +233,7 @@ function handleExit() {
 }
 
 onUnmounted(() => {
+  clearFaceTimeout();
   stop();
 });
 </script>
