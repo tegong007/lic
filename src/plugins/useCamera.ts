@@ -140,8 +140,8 @@ export function useCamera() {
       // 打包 Electron：IPC 获取 file:// 绝对路径
       try {
         scriptPath = await (window.electronAPI as any).getCameraHelperPath();
-      } catch {
-        throw new Error('获取 CameraHelperWS.js 路径失败');
+      } catch (err: any) {
+        throw new Error(`获取 CameraHelperWS.js 路径失败: ${err?.message || err}`);
       }
     } else {
       // 开发环境
