@@ -41,9 +41,9 @@
     </template>
     <template v-else-if="props.title === '人脸识别'">
       <div class="relative flex items-center justify-center">
-        <img :src="cameraSrc" class="h-51vh w-full object-contain" alt="摄像头视频流" />
-        <!-- <img src="@/assets/image/face.png" class="absolute h-51vh w-full object-contain" alt="人脸框" /> -->
-        <!-- <div class="absolute bottom--10vh text-center text-2.5vw" :class="faceStatus.includes('失败') || faceStatus.includes('连接') ? 'text-#ff4d4f' : 'text-#ffffff'">{{ faceStatus || props.desc }}</div> -->
+        <img :src="loginModule.getVideoStreamUrl()" class="h-51vh w-full object-contain" alt="摄像头视频流" />
+        <img src="@/assets/image/face.png" class="absolute h-51vh w-full object-contain" alt="人脸框" />
+        <div class="absolute bottom--10vh text-center text-2.5vw text-#ffffff">{{ props.desc }}</div>
       </div>
     </template>
     <template v-else-if="props.title === '登录成功'">
@@ -90,13 +90,12 @@
 <script lang="ts" setup>
 import { App } from 'ant-design-vue';
 import { useRouter } from 'vue-router';
+import { loginModule } from '@/apis/loginApi';
 import { homeModule } from '@/apis/proApi';
-import { useCamera } from '@/plugins/useCamera';
 import { useAppStore } from '@/store/index';
 import { ensureInRange } from '@/utils/index';
 
 const props = defineProps({ open: Boolean, handleOk: Function, title: String, handleCancel: Function, data: Object, desc: String });
-const emit = defineEmits(['cameraReady', 'faceCaptured']);
 
 const router = useRouter();
 const account = ref('');
@@ -104,10 +103,6 @@ const loginSuccessCountdown = ref(5);
 const loginSuccessBtnText = computed(() => `进入主页(${loginSuccessCountdown.value}s)`);
 
 let loginSuccessTimer: ReturnType<typeof setInterval> | undefined;
-
-// ---- 摄像头（CameraHelperWS WebSocket 方案） ----
-const { cameraSrc, startPreview, stopCamera, faceStatus, capturedImage, checkLive } = useCamera();
-const isCheckLiving = ref(false); // 是否正在循环采集（用于控制重试）
 
 watch(
   [() => props.open, () => props.title],
@@ -128,48 +123,9 @@ watch(
         }
       }, 1000);
     }
-
-    // 摄像头
-    if (newOpen && newTitle === '人脸识别') {
-      faceStatus.value = '正在连接摄像头…';
-      capturedImage.value = '';
-      isCheckLiving.value = true;
-      startPreview()
-        .then(() => {
-          emit('cameraReady');
-          return retryCheckLive();
-        })
-        .then((base64: string) => {
-          emit('faceCaptured', base64);
-        })
-        .catch((err: Error) => {
-          isCheckLiving.value = false; // 致命错误，停止重试
-          faceStatus.value = `${err.message}`;
-          console.warn('[TheConfirm] 人脸采集失败:', err);
-        });
-    } else if (newTitle !== '人脸识别') {
-      isCheckLiving.value = false;
-      stopCamera();
-    }
   },
   { immediate: true },
 );
-
-/** 循环重试活体检测，直到成功或弹窗关闭 */
-async function retryCheckLive(): Promise<string> {
-  while (isCheckLiving.value) {
-    try {
-      return await checkLive();
-    } catch {
-      // 采集失败（102 或其他），faceStatus 已自动更新，
-      // 等待 1 秒让用户看到提示，然后自动重试
-      if (isCheckLiving.value) {
-        await new Promise(r => setTimeout(r, 1000));
-      }
-    }
-  }
-  throw new Error('采集已取消');
-}
 
 function handleLoginSuccessOk() {
   if (loginSuccessTimer) {
@@ -181,7 +137,6 @@ function handleLoginSuccessOk() {
 }
 
 onUnmounted(() => {
-  isCheckLiving.value = false;
   if (loginSuccessTimer) {
     clearInterval(loginSuccessTimer);
     loginSuccessTimer = undefined;

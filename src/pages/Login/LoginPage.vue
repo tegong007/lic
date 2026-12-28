@@ -49,8 +49,6 @@
           stop();
         }
       "
-      @camera-ready="onCameraReady"
-      @face-captured="onFaceCaptured"
     />
     <TheExit v-if="pwdShow" :open="pwdShow" title="请输入密码" :handle-ok="onPwdOk" :handle-cancel="() => (pwdShow = false)" />
   </div>
@@ -78,15 +76,9 @@ function handleDoubleClick() {
 }
 
 // 弹窗控制
-let faceTimeout: ReturnType<typeof setTimeout> | null = null;
-
 function setModal(value: number) {
   if (value === -1) {
     modal.value = { open: false, title: '', key: -1 };
-    if (faceTimeout) {
-      clearTimeout(faceTimeout);
-      faceTimeout = null;
-    }
   }
 }
 
@@ -96,13 +88,7 @@ function handleLogin(type: string) {
     startFingerprintLogin();
   } else {
     modal.value = { open: true, title: '人脸识别', desc: '请把人脸移动到框内', key: -1 };
-    // 超时：摄像头连不上则自动退出（取 timeOut 配置，默认 10 秒）
-    const timeoutMs = window.timeOut || 10000;
-    faceTimeout = setTimeout(() => {
-      setModal(-1);
-      stop();
-      notification.error({ message: '摄像头连接超时', description: '请检查摄像头是否正常连接', placement: 'bottomRight', class: 'notificationE-custom-class' });
-    }, timeoutMs);
+    startFaceRecognition();
   }
 }
 
@@ -136,39 +122,32 @@ async function startFingerprintLogin() {
   }, 1);
 }
 
-// 摄像头就绪回调
-function onCameraReady() {
-  if (faceTimeout) {
-    clearTimeout(faceTimeout);
-    faceTimeout = null;
-  }
-}
+// 人脸识别轮询（6130 定时轮询方案）
+let faceFailed = false;
 
-// 人脸采集完成，拿到 base64 → 送后端识别
-async function onFaceCaptured(base64: string) {
-  if (faceTimeout) {
-    clearTimeout(faceTimeout);
-    faceTimeout = null;
-  }
-  try {
-    const data: any = await loginModule.faceIdentifyResult(base64);
-    if (data.respData) {
-      const { isSamePerson } = data.respData;
-      stop();
-      if (isSamePerson === 1) {
-        setModal(-1);
-        localStorage.setItem('account', data.respData.account || '');
-        modal.value = { open: true, title: '登录成功', key: -1, desc: '登录成功' };
-      } else {
-        setModal(-1);
-        notification.error({ message: '人脸识别失败', description: `没有找到该人脸特征`, placement: 'bottomRight', class: 'notificationE-custom-class' });
+async function startFaceRecognition() {
+  faceFailed = false;
+
+  start(async () => {
+    try {
+      const data: any = await loginModule.faceIdentifyResult();
+      if (data.respData) {
+        const { isAlive, isSamePerson } = data.respData;
+        if (isSamePerson === 1 && (isAlive === undefined || isAlive === 1)) {
+          stop();
+          setModal(-1);
+          localStorage.setItem('account', data.respData.account || '');
+          modal.value = { open: true, title: '登录成功', key: -1, desc: '登录成功' };
+        }
       }
+    } catch (error) {
+      if (faceFailed) return;
+      faceFailed = true;
+      stop();
+      setModal(-1);
+      notification.error({ message: '人脸识别失败', description: String(error), placement: 'bottomRight', class: 'notificationE-custom-class' });
     }
-  } catch (error) {
-    stop();
-    setModal(-1);
-    notification.error({ message: '人脸识别失败', description: String(error), placement: 'bottomRight', class: 'notificationE-custom-class' });
-  }
+  }, 1);
 }
 
 function handleEnroll() {
