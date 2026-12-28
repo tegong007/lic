@@ -79,8 +79,8 @@ const loginModule = {
   /** 获取视频流地址 */
   getVideoStreamUrl: () => `${baseUrl}/at/video-stream`,
 
-  /** 人脸识别结果（前端定时轮询） */
-  faceIdentifyResult: () => request.post(`${baseUrl}/at/face-identify-result`),
+  /** 人脸识别结果（传入从视频流抓取的人脸 base64，不带 data URI 头） */
+  faceIdentifyResult: (faceImg: string) => request.post(`${baseUrl}/at/face-identify-result`, { faceImg }),
 
   /** @deprecated 旧的人脸识别接口 */
   faceRecognition: () => request.post(`${baseUrl}/fc/face-identify-result`),

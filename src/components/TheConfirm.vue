@@ -41,7 +41,7 @@
     </template>
     <template v-else-if="props.title === '人脸识别'">
       <div class="relative flex items-center justify-center">
-        <img :src="loginModule.getVideoStreamUrl()" class="h-51vh w-full object-contain" alt="摄像头视频流" />
+        <img ref="videoStreamRef" :src="loginModule.getVideoStreamUrl()" class="h-51vh w-full object-contain" alt="摄像头视频流" />
         <img src="@/assets/image/face.png" class="absolute h-51vh w-full object-contain" alt="人脸框" />
         <div class="absolute bottom--10vh text-center text-2.5vw text-#ffffff">{{ props.desc }}</div>
       </div>
@@ -72,7 +72,15 @@
           <a-button class="btn transition-transform duration-300 hover:scale-105" @click="submitOKHandel('暂停设备')">暂停设备</a-button>
         </template>
       </a-flex>
-      <a-flex v-else-if="props.title === '指纹识别' || props.title === '人脸识别' || props.title === '身份证识别'" justify="center" align="center" class="gap-5%"></a-flex>
+      <a-flex
+        v-else-if="props.title === '指纹识别' || props.title === '人脸识别' || props.title === '身份证识别'"
+        justify="center"
+        align="center"
+        class="gap-5%"
+        :class="props.title === '人脸识别' ? '!pt-10vh' : ''"
+      >
+        <a-button v-if="props.title === '人脸识别'" class="btn transition-transform duration-300 hover:scale-105" @click="handleCancel">取消</a-button>
+      </a-flex>
       <a-flex v-else-if="props.title === '登录成功'" justify="center" align="center" class="gap-5%">
         <a-button class="btn transition-transform duration-300 hover:scale-105" @click="handleLoginSuccessOk">{{ loginSuccessBtnText }}</a-button>
       </a-flex>
@@ -96,6 +104,28 @@ import { useAppStore } from '@/store/index';
 import { ensureInRange } from '@/utils/index';
 
 const props = defineProps({ open: Boolean, handleOk: Function, title: String, handleCancel: Function, data: Object, desc: String });
+
+const videoStreamRef = ref<HTMLImageElement | null>(null);
+
+/** 抓取当前视频流帧，返回纯 base64（不带 data URI 头） */
+function captureFaceImg(): string {
+  const img = videoStreamRef.value;
+  if (!img || !img.naturalWidth || !img.naturalHeight) return '';
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return '';
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.8).split(',')[1] || '';
+  } catch (err) {
+    console.warn('[TheConfirm] 抓取视频流帧失败:', err);
+    return '';
+  }
+}
+
+defineExpose({ captureFaceImg });
 
 const router = useRouter();
 const account = ref('');

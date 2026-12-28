@@ -38,6 +38,7 @@
 
     <TheConfirm
       v-if="modal.open"
+      ref="faceConfirmRef"
       :open="modal.open"
       :title="modal.title"
       :desc="modal.desc"
@@ -65,6 +66,7 @@ import useCustomTimer from '@/utils/useCustomTimer';
 
 const { notification } = App.useApp();
 const { start, stop } = useCustomTimer();
+const faceConfirmRef = ref<InstanceType<typeof TheConfirm> | null>(null);
 const modal: any = ref({ open: false, title: '', key: -1 });
 const pwdShow = ref(false);
 
@@ -149,7 +151,8 @@ async function startFaceRecognition() {
   start(async () => {
     if (!faceActive) return;
     try {
-      const data: any = await loginModule.faceIdentifyResult();
+      const faceImg = faceConfirmRef.value?.captureFaceImg() || '';
+      const data: any = await loginModule.faceIdentifyResult(faceImg);
       if (!faceActive) return;
       if (data.respData) {
         const { isAlive, isSamePerson } = data.respData;
@@ -166,7 +169,7 @@ async function startFaceRecognition() {
         } else if (isSamePerson === -1) {
           modal.value.desc = '未找到该人脸特征，请重试';
         } else {
-          modal.value.desc = '正在获取人脸照片，请保持人脸在框内…';
+          modal.value.desc = '人员未注册';
         }
       } else {
         modal.value.desc = '正在获取人脸照片，请保持人脸在框内…';
